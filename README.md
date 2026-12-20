@@ -4,7 +4,7 @@
 > **Phạm vi tập trung:**
 > 1. **Kỳ OJT & Tuyển dụng:** Mở kỳ, duyệt doanh nghiệp, đăng vị trí, **sinh viên tìm công ty & apply**, doanh nghiệp tiếp nhận.
 > 2. **Quản lý sinh viên (chỉ tập trung Điểm danh):** Chấm công qua Kiosk IoT (ESP32/RC522/ESP32-CAM/BLE), đồng bộ offline, chống trùng sự kiện, bảng công & cảnh báo vắng mặt.
-> 3. **Phân quyền 6 Role (RBAC + Company Scope):** `student`, `company`, `mentor`, `lecturer`, `ojt-coordinator`, `admin`.
+> 3. **Phân quyền 6 Role (RBAC + Company Scope):** `student`, `company`, `mentor`, `student-affairs` (Phòng Công tác Sinh viên), `ojt-coordinator`, `admin`.
 
 ---
 
@@ -100,12 +100,12 @@ smartojt-fe/
 │   │   │       ├── MentorInternsPage.tsx           # Danh sách SV được gán & tỷ lệ chuyên cần
 │   │   │       └── AttendanceVerifyPage.tsx        # Xác minh điểm danh IoT, bản ghi offline & giải trình vắng
 │   │   │
-│   │   ├── lecturer/                       # 4. LECTURER (Giảng viên phụ trách)
+│   │   ├── student-affairs/                # 4. STUDENT AFFAIRS (Phòng Công tác Sinh viên - CTSV)
 │   │   │   ├── index.ts
-│   │   │   ├── routes.tsx                  # /lecturer/*
+│   │   │   ├── routes.tsx                  # /student-affairs/*
 │   │   │   ├── nav.ts
 │   │   │   └── pages/
-│   │   │       ├── LecturerStudentsPage.tsx        # Danh sách SV phụ trách & doanh nghiệp thực tập
+│   │   │       ├── StudentDirectoryPage.tsx        # Danh sách SV OJT & tình trạng doanh nghiệp thực tập
 │   │   │       └── StudentAttendancePage.tsx       # Theo dõi điểm danh, bảng công & cảnh báo vắng mặt
 │   │   │
 │   │   ├── ojt-coordinator/                # 5. OJT COORDINATOR (Điều phối viên OJT)
@@ -181,7 +181,7 @@ smartojt-fe/
 | **`student`** | `/student/*` | Bản thân | Tìm công ty, xem vị trí OJT, nộp đơn Apply, xem kết quả | Xem lịch sử check-in IoT & bảng công cá nhân |
 | **`company`** | `/company/*` | `companyId` | Đăng tin OJT, duyệt đơn apply, tiếp nhận & gán Mentor | Xem danh sách SV thực tập, bảng điểm danh & trạng thái Kiosk của DN |
 | **`mentor`** | `/mentor/*` | DN + SV được gán | Xem danh sách SV được gán vào mình | Xác minh check-in IoT, kiểm tra bản ghi đồng bộ offline & duyệt giải trình vắng |
-| **`lecturer`** | `/lecturer/*` | Nhóm SV phụ trách | Xem SV của mình đang thực tập ở DN nào | Theo dõi điểm danh, tỷ lệ chuyên cần & cảnh báo vắng mặt |
+| **`student-affairs`** | `/student-affairs/*` | Sinh viên toàn trường | Theo dõi tình trạng SV đã có DN hay chưa | Theo dõi điểm danh, tỷ lệ chuyên cần, cảnh báo vắng mặt & xuất báo cáo |
 | **`ojt-coordinator`** | `/coordinator/*` | Toàn kỳ OJT | Mở kỳ OJT, duyệt doanh nghiệp & tin tuyển dụng | Giám sát chuyên cần toàn kỳ, xử lý cảnh báo vắng & xuất báo cáo công |
 | **`admin`** | `/admin/*` | Toàn hệ thống | Quản lý user, gán role & `companyId` | Quản trị Kiosk ESP32, log đồng bộ offline/trùng sự kiện & Audit Logs |
 

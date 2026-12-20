@@ -1,0 +1,18 @@
+import { useAuth } from '@features/auth';
+
+export function StudentDashboardPage() {
+  const { user } = useAuth();
+  return (
+    <section className="space-y-4">
+      <h1 className="text-[24px] font-medium text-ink-primary">
+        Tổng quan sinh viên
+      </h1>
+      <div className="rounded-none border border-[#111827]/[0.1] bg-surface p-6 text-[14px] text-ink-secondary">
+        <p>Tài khoản: {user?.fullName} ({user?.studentCode ?? user?.email})</p>
+        <p className="mt-2 font-mono text-[12px] text-ink-muted">
+          Quyền hiện tại: {user?.permissions.join(', ')}
+        </p>
+      </div>
+    </section>
+  );
+}
