@@ -15,7 +15,7 @@ export function ForbiddenPage() {
   const state = (location.state as ForbiddenState | null) ?? null;
 
   const homePath = user ? ROLE_META[user.role].basePath : ROUTE_PATHS.LOGIN;
-  const roleLabel = user ? ROLE_META[user.role].label : 'Chưa đăng nhập';
+  const roleLabel = user ? ROLE_META[user.role].label : 'Guest';
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 text-ink-primary">
@@ -25,20 +25,22 @@ export function ForbiddenPage() {
             <ShieldAlert size={18} strokeWidth={1.5} />
           </span>
           <div>
-            <p className="font-mono text-[12px] text-ink-muted">Lỗi 403</p>
+            <p className="font-mono text-[12px] text-ink-muted">Error 403</p>
             <h1 className="text-[22px] font-medium leading-[1.2] text-ink-primary">
-              Không có quyền truy cập
+              Access denied
             </h1>
           </div>
         </div>
 
         <p className="mt-5 text-[14px] leading-6 text-ink-secondary">
-          Tài khoản hiện tại thuộc vai trò <span className="font-medium text-ink-primary">{roleLabel}</span> nên không được phép mở trang này.
+          Your current account belongs to the{' '}
+          <span className="font-medium text-ink-primary">{roleLabel}</span> role
+          and does not have permission to open this page.
         </p>
 
         {state?.attemptedPath && (
           <div className="mt-4 rounded-none border border-[#111827]/[0.08] bg-canvas px-4 py-3 font-mono text-[12px] text-ink-muted">
-            Đường dẫn bị chặn: {state.attemptedPath}
+            Blocked path: {state.attemptedPath}
           </div>
         )}
 
@@ -47,7 +49,7 @@ export function ForbiddenPage() {
             to={homePath}
             className="inline-flex h-11 items-center justify-center rounded-none bg-brand px-5 text-[14px] font-medium text-white transition-colors duration-150 ease-snappy hover:bg-brand-hover"
           >
-            Quay về trang của tôi
+            Return to my workspace
           </Link>
         </div>
       </div>

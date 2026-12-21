@@ -34,21 +34,15 @@ export function PortalLayout({ navItems }: PortalLayoutProps) {
     <div className="flex min-h-screen bg-canvas text-ink-primary">
       <aside className="flex w-[248px] shrink-0 flex-col border-r border-[#111827]/[0.1] bg-surface">
         <div className="flex h-16 items-center gap-3 border-b border-[#111827]/[0.08] px-5">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-brand font-mono text-[13px] font-medium text-white"
-          >
-            SO
-          </span>
           <div className="min-w-0 leading-none">
-            <p className="text-[15px] font-semibold text-ink-primary">SOJT</p>
+            <p className="text-[16px] font-semibold text-ink-primary">SOJT</p>
             <p className="mt-1 truncate text-[12px] text-ink-muted">
               {roleInfo.label}
             </p>
           </div>
         </div>
 
-        <nav aria-label="Điều hướng vai trò" className="flex-1 space-y-1 p-3">
+        <nav aria-label="Role navigation" className="flex-1 space-y-1 p-3">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -82,7 +76,7 @@ export function PortalLayout({ navItems }: PortalLayoutProps) {
             </p>
             {user.companyName && (
               <p className="truncate text-[12px] text-brand-ink">
-                Phạm vi: {user.companyName}
+                Company: {user.companyName}
               </p>
             )}
           </div>
@@ -93,7 +87,7 @@ export function PortalLayout({ navItems }: PortalLayoutProps) {
             className="flex h-9 w-full items-center justify-center gap-2 rounded-none border border-[#111827]/[0.16] bg-surface px-3 text-[13px] font-medium text-ink-primary transition-colors duration-150 ease-snappy hover:bg-canvas"
           >
             <LogOut size={16} strokeWidth={1.5} />
-            <span>Đăng xuất</span>
+            <span>Sign out</span>
           </button>
         </div>
       </aside>
@@ -102,14 +96,14 @@ export function PortalLayout({ navItems }: PortalLayoutProps) {
         <header className="flex h-16 items-center justify-between border-b border-[#111827]/[0.08] bg-surface px-8">
           <div className="flex items-center gap-2 text-[13px] text-ink-secondary">
             <ShieldCheck size={16} strokeWidth={1.5} className="text-brand" />
-            <span>Không gian {roleInfo.label}</span>
+            <span>{roleInfo.label} workspace</span>
             <span className="text-ink-muted">·</span>
             <span className="font-mono text-[12px] text-ink-muted">
-              Phạm vi: {user.companyName ?? roleInfo.scope}
+              Scope: {user.companyName ?? roleInfo.scope}
             </span>
           </div>
           <span className="font-mono text-[12px] text-ink-muted tabular-nums">
-            {user.permissions.length} quyền RBAC đang hoạt động
+            {user.permissions.length} active RBAC permissions
           </span>
         </header>
 

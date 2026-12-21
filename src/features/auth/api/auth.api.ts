@@ -4,6 +4,7 @@ import type {
   AuthSession,
   AuthUser,
   LoginCredentials,
+  RegisterPayload,
 } from '../types/auth.types';
 
 export interface DemoAccount {
@@ -12,41 +13,48 @@ export interface DemoAccount {
   user: AuthUser;
 }
 
+const REGISTERED_ACCOUNTS_KEY = 'sojt-registered-accounts';
+
 /**
- * Tài khoản mẫu cho 6 vai trò để kiểm thử RBAC trước khi nối API ASP.NET Core JWT.
+ * Sample accounts for all 6 roles to test RBAC before connecting ASP.NET Core JWT API.
+ * Default strong password complies with FE password regex: Sojt@123
  */
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   {
     username: 'student@sojt.edu.vn',
-    password: '123456',
+    password: 'Sojt@123',
     user: {
       id: 'usr-student-01',
-      fullName: 'Nguyễn Minh Khang',
+      fullName: 'Nguyen Minh Khang',
       email: 'student@sojt.edu.vn',
       studentCode: 'SE182041',
+      dob: '2004-05-14',
+      phone: '0912345678',
       role: USER_ROLES.STUDENT,
       permissions: ROLE_PERMISSIONS.student,
     },
   },
   {
     username: 'company@fpt.com',
-    password: '123456',
+    password: 'Sojt@123',
     user: {
       id: 'usr-company-01',
-      fullName: 'Trần Quang Huy (HR)',
+      fullName: 'Tran Quang Huy',
       email: 'company@fpt.com',
+      phone: '0903456789',
       role: USER_ROLES.COMPANY,
       companyId: 'cmp-fpt-01',
       companyName: 'FPT Software',
+      taxCode: '0101248141',
       permissions: ROLE_PERMISSIONS.company,
     },
   },
   {
     username: 'mentor@fpt.com',
-    password: '123456',
+    password: 'Sojt@123',
     user: {
       id: 'usr-mentor-01',
-      fullName: 'Lê Anh Tuấn',
+      fullName: 'Le Anh Tuan',
       email: 'mentor@fpt.com',
       role: USER_ROLES.MENTOR,
       companyId: 'cmp-fpt-01',
@@ -56,10 +64,10 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
   {
     username: 'ctsv@sojt.edu.vn',
-    password: '123456',
+    password: 'Sojt@123',
     user: {
       id: 'usr-student-affairs-01',
-      fullName: 'Phòng Công tác Sinh viên',
+      fullName: 'Student Affairs Office',
       email: 'ctsv@sojt.edu.vn',
       role: USER_ROLES.STUDENT_AFFAIRS,
       permissions: ROLE_PERMISSIONS['student-affairs'],
@@ -67,10 +75,10 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
   {
     username: 'coordinator@sojt.edu.vn',
-    password: '123456',
+    password: 'Sojt@123',
     user: {
       id: 'usr-coordinator-01',
-      fullName: 'Nguyễn Thị Mai (OJT)',
+      fullName: 'Nguyen Thi Mai',
       email: 'coordinator@sojt.edu.vn',
       role: USER_ROLES.OJT_COORDINATOR,
       permissions: ROLE_PERMISSIONS['ojt-coordinator'],
@@ -78,10 +86,10 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
   {
     username: 'admin@sojt.edu.vn',
-    password: '123456',
+    password: 'Sojt@123',
     user: {
       id: 'usr-admin-01',
-      fullName: 'Quản trị hệ thống',
+      fullName: 'System Administrator',
       email: 'admin@sojt.edu.vn',
       role: USER_ROLES.ADMIN,
       permissions: ROLE_PERMISSIONS.admin,
@@ -89,12 +97,32 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   },
 ];
 
+function readRegisteredAccounts(): DemoAccount[] {
+  try {
+    const raw = window.localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as DemoAccount[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRegisteredAccount(account: DemoAccount): void {
+  const existing = readRegisteredAccounts();
+  window.localStorage.setItem(
+    REGISTERED_ACCOUNTS_KEY,
+    JSON.stringify([...existing, account])
+  );
+}
+
 export const authApi = {
   async login(credentials: LoginCredentials): Promise<AuthSession> {
     await new Promise((resolve) => window.setTimeout(resolve, 220));
 
     const normalized = credentials.username.trim().toLowerCase();
-    const matched = DEMO_ACCOUNTS.find(
+    const allAccounts = [...DEMO_ACCOUNTS, ...readRegisteredAccounts()];
+    const matched = allAccounts.find(
       (account) =>
         (account.username.toLowerCase() === normalized ||
           account.user.studentCode?.toLowerCase() === normalized) &&
@@ -103,7 +131,7 @@ export const authApi = {
 
     if (!matched) {
       throw new Error(
-        'Sai tài khoản hoặc mật khẩu (mật khẩu mặc định tài khoản mẫu là 123456)'
+        'Invalid credentials. Demo accounts use password Sojt@123'
       );
     }
 
@@ -119,6 +147,64 @@ export const authApi = {
     return {
       user: studentAccount.user,
       accessToken: `demo-google-jwt.student.${Date.now()}`,
+    };
+  },
+
+  async register(payload: RegisterPayload): Promise<AuthSession> {
+    await new Promise((resolve) => window.setTimeout(resolve, 260));
+
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    const normalizedStudentCode = payload.studentCode?.trim().toUpperCase();
+    const allAccounts = [...DEMO_ACCOUNTS, ...readRegisteredAccounts()];
+
+    if (
+      allAccounts.some((acc) => acc.username.toLowerCase() === normalizedEmail)
+    ) {
+      throw new Error('This email address is already registered');
+    }
+
+    if (
+      normalizedStudentCode &&
+      allAccounts.some(
+        (acc) => acc.user.studentCode?.toUpperCase() === normalizedStudentCode
+      )
+    ) {
+      throw new Error('This student code is already registered');
+    }
+
+    const user: AuthUser =
+      payload.role === 'student'
+        ? {
+            id: `usr-student-${Date.now()}`,
+            fullName: payload.fullName.trim(),
+            email: normalizedEmail,
+            phone: payload.phone.trim(),
+            dob: payload.dob?.trim(),
+            studentCode: normalizedStudentCode,
+            role: USER_ROLES.STUDENT,
+            permissions: ROLE_PERMISSIONS.student,
+          }
+        : {
+            id: `usr-company-${Date.now()}`,
+            fullName: payload.fullName.trim(),
+            email: normalizedEmail,
+            phone: payload.phone.trim(),
+            role: USER_ROLES.COMPANY,
+            companyId: `cmp-${Date.now()}`,
+            companyName: payload.companyName?.trim(),
+            taxCode: payload.taxCode?.trim(),
+            permissions: ROLE_PERMISSIONS.company,
+          };
+
+    saveRegisteredAccount({
+      username: normalizedEmail,
+      password: payload.password,
+      user,
+    });
+
+    return {
+      user,
+      accessToken: `demo-jwt.${user.role}.${Date.now()}`,
     };
   },
 };

@@ -14,33 +14,33 @@ export const ROLE_META: Record<
   { label: string; basePath: string; scope: string }
 > = {
   student: {
-    label: 'Sinh viên',
+    label: 'Student',
     basePath: '/student',
-    scope: 'Cá nhân',
+    scope: 'Personal',
   },
   company: {
-    label: 'Doanh nghiệp',
+    label: 'Company',
     basePath: '/company',
-    scope: 'Doanh nghiệp',
+    scope: 'Company scope',
   },
   mentor: {
     label: 'Mentor',
     basePath: '/mentor',
-    scope: 'SV được gán',
+    scope: 'Assigned interns',
   },
   'student-affairs': {
-    label: 'Công tác sinh viên',
+    label: 'Student Affairs',
     basePath: '/student-affairs',
-    scope: 'Sinh viên trường',
+    scope: 'University students',
   },
   'ojt-coordinator': {
-    label: 'Điều phối OJT',
+    label: 'OJT Coordinator',
     basePath: '/coordinator',
-    scope: 'Toàn kỳ OJT',
+    scope: 'Full OJT term',
   },
   admin: {
-    label: 'Quản trị viên',
+    label: 'Administrator',
     basePath: '/admin',
-    scope: 'Toàn hệ thống',
+    scope: 'System wide',
   },
 };

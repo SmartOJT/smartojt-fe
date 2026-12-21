@@ -9,6 +9,7 @@ export function useAuth() {
   const loginWithStudentGoogle = useAuthStore(
     (state) => state.loginWithStudentGoogle
   );
+  const register = useAuthStore((state) => state.register);
   const logout = useAuthStore((state) => state.logout);
   const hasRole = useAuthStore((state) => state.hasRole);
   const hasPermission = useAuthStore((state) => state.hasPermission);
@@ -20,6 +21,7 @@ export function useAuth() {
     isAuthenticated,
     login,
     loginWithStudentGoogle,
+    register,
     logout,
     hasRole,
     hasPermission,

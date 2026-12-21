@@ -1,35 +1,34 @@
-# SOJT Frontend Architecture — Gọn & Chuẩn Production (TypeScript)
+# SOJT Frontend — Smart OJT Management & Attendance Verification
 
-> **Dự án:** Smart OJT Management & Attendance Verification (**SOJT**)  
-> **Phạm vi tập trung:**
-> 1. **Kỳ OJT & Tuyển dụng:** Mở kỳ, duyệt doanh nghiệp, đăng vị trí, **sinh viên tìm công ty & apply**, doanh nghiệp tiếp nhận.
-> 2. **Quản lý sinh viên (chỉ tập trung Điểm danh):** Chấm công qua Kiosk IoT (ESP32/RC522/ESP32-CAM/BLE), đồng bộ offline, chống trùng sự kiện, bảng công & cảnh báo vắng mặt.
-> 3. **Phân quyền 6 Role (RBAC + Company Scope):** `student`, `company`, `mentor`, `student-affairs` (Phòng Công tác Sinh viên), `ojt-coordinator`, `admin`.
+> **Capstone Project:** Smart OJT Management & Attendance Verification (**SOJT**)  
+> **Core Scope:**
+> 1. **OJT Terms & Recruitment:** Open OJT terms, approve partner companies, publish positions, **student company search & applications**, company acceptance & mentor assignment.
+> 2. **Student Management (Attendance-Focused):** IoT Kiosk check-in (ESP32 / RC522 / ESP32-CAM / BLE), offline sync verification, duplicate-event deduplication, attendance timesheets, and absence alerts.
+> 3. **6-Role RBAC + Company Scope:** `student`, `company`, `mentor`, `student-affairs`, `ojt-coordinator`, `admin`.
 
 ---
 
-## 1. Tech Stack (TypeScript-First, tối giản nhưng chuẩn Production)
+## 1. Tech Stack (TypeScript-First)
 
-| Hạng mục | Công nghệ | Mục đích |
+| Category | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Core** | React 19 + TypeScript 5 (`strict`) + Vite 6 | Nhẹ, type-safe, code-splitting theo từng role |
-| **Routing** | React Router v7 | Nested routes theo 6 role + `RoleGuard` |
-| **Server State** | TanStack Query v5 | Cache API, dedupe request, auto refetch |
-| **Client State** | Zustand | Lưu Auth session (`role`, `companyId`) & UI state |
-| **Form & Validate** | React Hook Form + Zod | Form apply, đăng tin, duyệt ngoại lệ điểm danh |
-| **HTTP & Realtime** | Axios + `@microsoft/signalr` | JWT Refresh, `X-Idempotency-Key`, nhận trạng thái Kiosk realtime |
-| **UI** | Tailwind CSS + shadcn/ui + Lucide | Dashboard gọn đẹp, tái sử dụng component dễ |
+| **Core** | React 19 + TypeScript 5 (`strict`) + Vite 6 | Type-safe SPA with role-based code-splitting |
+| **Routing** | React Router v7 | Public routes (`/login`, `/register`) + 6 lazy-loaded role trees with `AuthGuard` & `RoleGuard` |
+| **Client & Auth State** | Zustand (`persist`) | Persistent auth session (`role`, `companyId`, granular `permissions`) |
+| **Server State (Planned)** | TanStack Query v5 | API caching, deduplication, and auto-refetch |
+| **HTTP & Realtime (Planned)** | Axios + `@microsoft/signalr` | JWT refresh, `X-Idempotency-Key`, live Kiosk heartbeat & check-in alerts |
+| **UI & Styling** | Tailwind CSS + Lucide Icons | Sharp rectangular aesthetic (`0px` radius), `#35509A` primary brand blue, `IBM Plex Sans` & `IBM Plex Mono` |
 
 ---
 
-## 2. Nguyên tắc kiến trúc (3 lớp gọn nhẹ)
+## 2. Architecture Principles (3 Clean Layers)
 
 ```mermaid
 flowchart TD
-    APP["src/app<br/>(Router tổng, Providers, Auth & Role Guard)"]
-    ROLES["src/roles/*<br/>(6 thư mục độc lập theo Role)"]
-    FEATURES["src/features/*<br/>(6 Domain Module dùng chung: Auth, Terms, Companies, Applications, Attendance, Kiosks)"]
-    SHARED["src/shared/*<br/>(Axios, SignalR, UI Kit, PortalLayout, Utils)"]
+    APP["src/app<br/>(Root Router, Route Paths, AuthGuard & RoleGuard)"]
+    ROLES["src/roles/*<br/>(6 Independent Role Modules — Lazy-Loaded)"]
+    FEATURES["src/features/*<br/>(6 Shared Domain Modules: auth, ojt-terms, companies, applications, attendance, kiosks)"]
+    SHARED["src/shared/*<br/>(PortalLayout, Role Constants, API Clients, Utilities)"]
 
     APP --> ROLES
     APP --> SHARED
@@ -38,168 +37,200 @@ flowchart TD
     FEATURES --> SHARED
 ```
 
-- **Tách riêng 6 role trong `src/roles/`** để code độc lập, lazy-load riêng bundle từng role và **không import chéo giữa các role**.
-- **Dùng chung 1 `PortalLayout`** trong `src/shared/layouts/`, mỗi role chỉ truyền file cấu hình menu `nav.ts` riêng (không tạo thừa 6 layout lặp lại).
-- **Mọi logic nghiệp vụ dùng chung** (API, Types, Zod Schema, Query Hooks) gom vào **6 module trong `src/features/`**.
+- **Strict Role Isolation (`src/roles/`):** 6 independent folders, lazy-loaded per role (`React.lazy`), with **no cross-role imports**.
+- **Single Shared Shell (`PortalLayout`):** All 6 roles share `src/shared/layouts/PortalLayout.tsx` and inject their own `nav.ts` configuration.
+- **Shared Domain Modules (`src/features/`):** Reusable APIs, types, RBAC permissions, regex validators, hooks, and domain widgets live inside 6 focused modules.
 
 ---
 
-## 3. Cấu trúc thư mục chuẩn Production
+## 3. Production Folder Structure
 
 ```text
 smartojt-fe/
+├── index.html                              # Vite entry (lang="en", IBM Plex Sans & Mono)
 ├── public/
 ├── src/
 │   ├── main.tsx
 │   ├── vite-env.d.ts
 │   │
-│   ├── app/                                # Khởi tạo app, Routing tổng & Phân quyền
+│   ├── app/                                # App bootstrap, Root Router & RBAC Guards
 │   │   ├── App.tsx
 │   │   ├── providers/
 │   │   │   ├── AppProviders.tsx            # QueryClient + Auth + SignalR + Toaster
-│   │   │   └── RealtimeProvider.tsx        # Lắng nghe sự kiện Check-in & Kiosk Offline
+│   │   │   └── RealtimeProvider.tsx        # SignalR listener for Check-in & Kiosk Offline alerts
 │   │   └── router/
-│   │       ├── index.tsx                   # Gom Public routes + 6 Role routes (React.lazy)
-│   │       ├── route-paths.ts              # Hằng số đường dẫn tập trung
+│   │       ├── index.tsx                   # Public routes + 6 lazy-loaded Role trees
+│   │       ├── route-paths.ts              # Centralized typed route constants
 │   │       └── guards/
-│   │           ├── AuthGuard.tsx           # Chưa login -> /login
-│   │           └── RoleGuard.tsx           # Check role + companyId scope -> 403 nếu sai
+│   │           ├── AuthGuard.tsx           # Unauthenticated -> /login
+│   │           └── RoleGuard.tsx           # Enforces role, permissions & companyId scope -> /403
 │   │
-│   ├── pages/                              # Trang dùng chung ngoài 6 role
-│   │   ├── LoginPage.tsx
-│   │   ├── ForbiddenPage.tsx               # 403
-│   │   └── NotFoundPage.tsx                # 404
+│   ├── pages/                              # Public & system pages outside the 6 role portals
+│   │   ├── LoginPage.tsx                   # Sign in (credentials + Student Google OAuth + FE regex)
+│   │   ├── RegisterPage.tsx                # 2-tab Student / Company registration + strict FE regex
+│   │   ├── ForbiddenPage.tsx               # 403 Access Denied
+│   │   └── NotFoundPage.tsx                # 404 Page Not Found
 │   │
-│   ├── roles/                              # === PHÂN CHIA RÕ 6 THƯ MỤC THEO ROLE ===
+│   ├── roles/                              # === 6 INDEPENDENT ROLE MODULES ===
 │   │   │
-│   │   ├── student/                        # 1. STUDENT (Sinh viên)
+│   │   ├── student/                        # 1. STUDENT (/student/*)
 │   │   │   ├── index.ts
-│   │   │   ├── routes.tsx                  # /student/*
-│   │   │   ├── nav.ts                      # Menu sidebar của Student
-│   │   │   └── pages/
-│   │   │       ├── StudentDashboardPage.tsx        # Tổng quan trạng thái apply & chuyên cần
-│   │   │       ├── CompanyJobsPage.tsx             # Tìm công ty, xem vị trí OJT & nộp đơn Apply
-│   │   │       ├── MyApplicationsPage.tsx          # Theo dõi kết quả ứng tuyển / nhận offer
-│   │   │       └── MyAttendancePage.tsx            # Lịch sử điểm danh IoT & bảng công cá nhân
-│   │   │
-│   │   ├── company/                        # 2. COMPANY (Doanh nghiệp / HR) — Scope theo companyId
-│   │   │   ├── index.ts
-│   │   │   ├── routes.tsx                  # /company/*
+│   │   │   ├── routes.tsx
 │   │   │   ├── nav.ts
 │   │   │   └── pages/
-│   │   │       ├── CompanyDashboardPage.tsx        # Thống kê đơn apply, SV thực tập & trạng thái Kiosk
-│   │   │       ├── JobPostsPage.tsx                # Đăng & quản lý vị trí tuyển dụng OJT
-│   │   │       ├── ApplicationsPage.tsx            # Duyệt hồ sơ SV apply, tiếp nhận & gán Mentor
-│   │   │       └── CompanyAttendancePage.tsx       # Danh sách SV tại DN & bảng điểm danh IoT
+│   │   │       ├── StudentDashboardPage.tsx        # Overview of placement & attendance status
+│   │   │       ├── CompanyJobsPage.tsx             # Browse partner companies & apply for OJT jobs
+│   │   │       ├── MyApplicationsPage.tsx          # Track application status & offers
+│   │   │       └── MyAttendancePage.tsx            # Personal IoT check-in logs & timesheet
 │   │   │
-│   │   ├── mentor/                         # 3. MENTOR (Người hướng dẫn tại DN) — Scope DN + SV được gán
+│   │   ├── company/                        # 2. COMPANY (/company/*) — Company-Scoped RBAC
 │   │   │   ├── index.ts
-│   │   │   ├── routes.tsx                  # /mentor/*
+│   │   │   ├── routes.tsx
 │   │   │   ├── nav.ts
 │   │   │   └── pages/
-│   │   │       ├── MentorInternsPage.tsx           # Danh sách SV được gán & tỷ lệ chuyên cần
-│   │   │       └── AttendanceVerifyPage.tsx        # Xác minh điểm danh IoT, bản ghi offline & giải trình vắng
+│   │   │       ├── CompanyDashboardPage.tsx        # Applications, interns & Kiosk health overview
+│   │   │       ├── JobPostsPage.tsx                # Create & manage OJT job postings
+│   │   │       ├── ApplicationsPage.tsx            # Review student applications, accept & assign mentors
+│   │   │       └── CompanyAttendancePage.tsx       # Company intern roster & IoT attendance sheet
 │   │   │
-│   │   ├── student-affairs/                # 4. STUDENT AFFAIRS (Phòng Công tác Sinh viên - CTSV)
+│   │   ├── mentor/                         # 3. MENTOR (/mentor/*) — Company + Assigned Interns Scope
 │   │   │   ├── index.ts
-│   │   │   ├── routes.tsx                  # /student-affairs/*
+│   │   │   ├── routes.tsx
 │   │   │   ├── nav.ts
 │   │   │   └── pages/
-│   │   │       ├── StudentDirectoryPage.tsx        # Danh sách SV OJT & tình trạng doanh nghiệp thực tập
-│   │   │       └── StudentAttendancePage.tsx       # Theo dõi điểm danh, bảng công & cảnh báo vắng mặt
+│   │   │       ├── MentorInternsPage.tsx           # Assigned interns & attendance compliance
+│   │   │       └── AttendanceVerifyPage.tsx        # Verify IoT check-ins, offline sync & absence requests
 │   │   │
-│   │   ├── ojt-coordinator/                # 5. OJT COORDINATOR (Điều phối viên OJT)
+│   │   ├── student-affairs/                # 4. STUDENT AFFAIRS (/student-affairs/*)
 │   │   │   ├── index.ts
-│   │   │   ├── routes.tsx                  # /coordinator/*
+│   │   │   ├── routes.tsx
 │   │   │   ├── nav.ts
 │   │   │   └── pages/
-│   │   │       ├── CoordinatorDashboardPage.tsx    # KPI toàn kỳ: SV đã có DN, tỷ lệ chuyên cần, cảnh báo
-│   │   │       ├── OjtTermsPage.tsx                # Mở / đóng & cấu hình kỳ OJT
-│   │   │       ├── CompanyApprovalPage.tsx         # Duyệt doanh nghiệp & vị trí tuyển dụng
-│   │   │       └── AttendanceOverviewPage.tsx      # Quản lý SV toàn kỳ, tổng hợp điểm danh & xuất báo cáo
+│   │   │       ├── StudentDirectoryPage.tsx        # University OJT student directory & placement status
+│   │   │       └── StudentAttendancePage.tsx       # Attendance monitoring, absence alerts & exports
 │   │   │
-│   │   └── admin/                          # 6. ADMINISTRATOR (Quản trị hệ thống)
+│   │   ├── ojt-coordinator/                # 5. OJT COORDINATOR (/coordinator/*)
+│   │   │   ├── index.ts
+│   │   │   ├── routes.tsx
+│   │   │   ├── nav.ts
+│   │   │   └── pages/
+│   │   │       ├── CoordinatorDashboardPage.tsx    # Term-wide KPIs: placements, attendance, alerts
+│   │   │       ├── OjtTermsPage.tsx                # Open, configure & close OJT terms
+│   │   │       ├── CompanyApprovalPage.tsx         # Approve companies & OJT job posts
+│   │   │       └── AttendanceOverviewPage.tsx      # Full-term attendance overview & report exports
+│   │   │
+│   │   └── admin/                          # 6. ADMINISTRATOR (/admin/*)
 │   │       ├── index.ts
-│   │       ├── routes.tsx                  # /admin/*
+│   │       ├── routes.tsx
 │   │       ├── nav.ts
 │   │       └── pages/
-│   │           ├── UsersPage.tsx                   # Quản lý tài khoản, gán 6 role & companyId (RBAC)
-│   │           ├── KiosksPage.tsx                  # Quản lý Kiosk ESP32, heartbeat & xử lý đồng bộ offline/trùng
-│   │           └── AuditLogsPage.tsx               # Tra cứu lịch sử thao tác hệ thống
+│   │           ├── UsersPage.tsx                   # User accounts, 6-role assignment & companyId scope
+│   │           ├── KiosksPage.tsx                  # ESP32 Kiosk fleet, offline sync & duplicate resolution
+│   │           └── AuditLogsPage.tsx               # System-wide audit trail
 │   │
-│   ├── features/                           # === 6 DOMAIN MODULE DÙNG CHUNG ===
-│   │   ├── auth/                           # Login, JWT refresh, auth.store.ts, auth.types.ts
-│   │   ├── ojt-terms/                      # API, types, hooks cho Kỳ OJT
-│   │   ├── companies/                      # API, types, hooks cho Doanh nghiệp & Job Posts
-│   │   ├── applications/                   # API, types, hooks cho Ứng tuyển, Tiếp nhận & Gán Mentor
-│   │   ├── attendance/                     # API, types, hooks & widgets Điểm danh IoT:
+│   ├── features/                           # === 6 SHARED DOMAIN MODULES ===
+│   │   ├── auth/                           # Authentication, RBAC & FE Regex Validation
+│   │   │   ├── api/auth.api.ts
+│   │   │   ├── components/PermissionGate.tsx
+│   │   │   ├── constants/permissions.ts
+│   │   │   ├── hooks/useAuth.ts
+│   │   │   ├── store/auth.store.ts
+│   │   │   ├── types/auth.types.ts
+│   │   │   ├── utils/validation.ts         # Centralized FE regex patterns & field validators
+│   │   │   └── index.ts
+│   │   ├── ojt-terms/                      # OJT term APIs, types & hooks
+│   │   ├── companies/                      # Companies & job posts APIs, types & hooks
+│   │   ├── applications/                   # Applications, offers & mentor assignments
+│   │   ├── attendance/                     # IoT Attendance APIs, hooks & shared widgets
 │   │   │   ├── api/attendance.api.ts
 │   │   │   ├── hooks/useAttendance.ts
 │   │   │   ├── types/attendance.types.ts   # CheckInMethod, SyncStatus (ONLINE/OFFLINE/DUPLICATE)
 │   │   │   └── components/
-│   │   │       ├── AttendanceTable.tsx     # Bảng điểm danh dùng lại ở 5 role
-│   │   │       ├── SyncStatusBadge.tsx     # Badge: Online / Offline Synced / Duplicate
-│   │   │       └── CheckInProofModal.tsx   # Xem ảnh ESP32-CAM + UID RFID / BLE
-│   │   └── kiosks/                         # API, SignalR hook & KioskStatusBadge (Online/Offline alert)
+│   │   │       ├── AttendanceTable.tsx
+│   │   │       ├── SyncStatusBadge.tsx
+│   │   │       └── CheckInProofModal.tsx
+│   │   └── kiosks/                         # Kiosk APIs, SignalR hooks & offline alert badges
 │   │
-│   ├── shared/                             # Hạ tầng & UI Kit dùng chung
+│   ├── shared/                             # Core Infrastructure & Reusable UI Kit
 │   │   ├── api/
-│   │   │   ├── axios.ts                    # Bearer JWT, refresh queue, X-Idempotency-Key, parse lỗi ASP.NET
-│   │   │   ├── query-keys.ts               # Factory key TanStack Query (gắn companyId chống lẫn cache)
-│   │   │   └── signalr.ts                  # Client kết nối SignalR Hub (IoT heartbeat & check-in)
+│   │   │   ├── axios.ts                    # Bearer JWT, refresh queue, X-Idempotency-Key, ASP.NET ProblemDetails
+│   │   │   ├── query-keys.ts               # Scoped query key factory (includes companyId)
+│   │   │   └── signalr.ts                  # ASP.NET Core SignalR client wrapper
 │   │   ├── components/
-│   │   │   ├── ui/                         # shadcn/ui primitives (Button, Table, Dialog, Badge, Input...)
-│   │   │   └── DataTable.tsx               # Wrapper TanStack Table (search, filter, pagination)
+│   │   │   ├── ui/                         # UI primitives
+│   │   │   └── DataTable.tsx
 │   │   ├── layouts/
-│   │   │   └── PortalLayout.tsx            # Shell chung (Sidebar theo role + Header + Cảnh báo Kiosk offline)
+│   │   │   └── PortalLayout.tsx            # Shared sidebar + header shell across all 6 roles
 │   │   ├── constants/
-│   │   │   └── roles.ts                    # Enum 6 roles + default route sau khi login
+│   │   │   └── roles.ts                    # 6-role enum & metadata (label, basePath, scope)
 │   │   ├── types/
-│   │   │   └── api.types.ts                # ApiResponse<T>, PaginatedResult<T>
+│   │   │   └── api.types.ts
 │   │   └── utils/
 │   │       ├── cn.ts
-│   │       └── date.ts                     # Format giờ VN (UTC+7)
+│   │       └── date.ts
 │   │
 │   └── styles/
 │       └── globals.css
 │
-├── .env.example                            # VITE_API_BASE_URL, VITE_SIGNALR_URL
-├── eslint.config.js                        # TS strict + chặn import chéo giữa src/roles/*
+├── .env.example
+├── eslint.config.js
 ├── package.json
+├── postcss.config.js
 ├── tailwind.config.ts
-├── tsconfig.json                           # strict: true + path aliases (@app, @roles, @features, @shared)
+├── tsconfig.json                           # strict: true + aliases (@app, @roles, @features, @shared, @pages)
 ├── vite.config.ts
 └── README.md
 ```
 
 ---
 
-## 4. Ma trận 6 Role — Gọn đúng 2 luồng nghiệp vụ chính
+## 4. 6-Role RBAC Matrix
 
-| Role | Base Route | Scope dữ liệu | Luồng Tuyển dụng (Tìm Cty / Apply) | Luồng Quản lý SV (Chỉ Điểm danh) |
+| Role | Base Route | Data Scope | Recruitment Flow (Browse / Apply) | Student Management (Attendance Only) |
 | :--- | :--- | :--- | :--- | :--- |
-| **`student`** | `/student/*` | Bản thân | Tìm công ty, xem vị trí OJT, nộp đơn Apply, xem kết quả | Xem lịch sử check-in IoT & bảng công cá nhân |
-| **`company`** | `/company/*` | `companyId` | Đăng tin OJT, duyệt đơn apply, tiếp nhận & gán Mentor | Xem danh sách SV thực tập, bảng điểm danh & trạng thái Kiosk của DN |
-| **`mentor`** | `/mentor/*` | DN + SV được gán | Xem danh sách SV được gán vào mình | Xác minh check-in IoT, kiểm tra bản ghi đồng bộ offline & duyệt giải trình vắng |
-| **`student-affairs`** | `/student-affairs/*` | Sinh viên toàn trường | Theo dõi tình trạng SV đã có DN hay chưa | Theo dõi điểm danh, tỷ lệ chuyên cần, cảnh báo vắng mặt & xuất báo cáo |
-| **`ojt-coordinator`** | `/coordinator/*` | Toàn kỳ OJT | Mở kỳ OJT, duyệt doanh nghiệp & tin tuyển dụng | Giám sát chuyên cần toàn kỳ, xử lý cảnh báo vắng & xuất báo cáo công |
-| **`admin`** | `/admin/*` | Toàn hệ thống | Quản lý user, gán role & `companyId` | Quản trị Kiosk ESP32, log đồng bộ offline/trùng sự kiện & Audit Logs |
+| **`student`** | `/student/*` | Personal | Browse partner companies, apply for positions, track results | View personal IoT check-in logs & timesheet |
+| **`company`** | `/company/*` | `companyId` | Publish OJT jobs, review applications, accept interns & assign mentors | View company interns, attendance sheet & Kiosk status |
+| **`mentor`** | `/mentor/*` | `companyId` + assigned | View assigned interns | Verify IoT check-ins, offline sync records & absence requests |
+| **`student-affairs`** | `/student-affairs/*` | University students | Track student placement status | Monitor attendance rate, absence alerts & export reports |
+| **`ojt-coordinator`** | `/coordinator/*` | Full OJT term | Open/close OJT terms, approve companies & job posts | Monitor term compliance, resolve alerts & export timesheets |
+| **`admin`** | `/admin/*` | System wide | Manage users, roles & `companyId` scopes | Manage ESP32 Kiosks, offline sync/duplicates & audit logs |
 
 ---
 
-## 5. Quy ước Production tối thiểu cần giữ
+## 5. Authentication & Frontend Regex Validation
 
-1. **Path Aliases (`tsconfig.json`):** `@app/*`, `@roles/*`, `@features/*`, `@shared/*`, `@pages/*`.
-2. **Code-splitting theo Role:** Lazy-load từng `roles/*/routes.tsx` trong `src/app/router/index.tsx` để mỗi role chỉ tải đúng phần code của mình.
-3. **Chống trùng sự kiện & An toàn dữ liệu:**
-   - Gắn `X-Idempotency-Key` (UUID) trong `axios.ts` cho các thao tác `POST/PUT/PATCH` quan trọng (apply, duyệt đơn, xác nhận điểm danh).
-   - Mọi query key của `company` và `mentor` đều chứa `companyId` để tránh lẫn cache khi đổi tài khoản.
-4. **Cảnh báo IoT realtime:** `PortalLayout` hiển thị banner cảnh báo khi SignalR báo Kiosk mất kết nối (`KIOSK_OFFLINE`) cho `company`, `ojt-coordinator`, `admin`.
+All authentication forms (`/login` and `/register`) are in **English** and validated client-side via `src/features/auth/utils/validation.ts`:
+
+| Field | Regex / Validation Rule | Example |
+| :--- | :--- | :--- |
+| **Full name / Representative** | `/^\p{L}+(?:[ '-]\p{L}+)*$/u` (2–60 chars, letters only) | `Nguyen Minh Khang` |
+| **Date of birth (Student)** | `/^\d{4}-(0[1-9]\|1[0-2])-(0[1-9]\|[12]\d\|3[01])$/` + calendar & age 16–60 check | `2004-05-14` |
+| **Student code (Student)** | `/^[A-Z]{2,4}\d{5,8}$/` (auto-uppercased) | `SE182041` |
+| **Company name (Company)** | `/^[\p{L}0-9&.,'()\- ]{2,100}$/u` (2–100 chars) | `FPT Software` |
+| **Business tax code (Company)** | `/^\d{10}(?:-\d{3})?$/` | `0101248141` |
+| **Email** | `/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/` | `student@sojt.edu.vn` |
+| **Phone number** | `/^(?:\+84\|0)(?:3\|5\|7\|8\|9)\d{8}$\|^\+[1-9]\d{7,14}$/` | `0912345678` |
+| **Password (Login & Register)** | `/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\\|,.<>/?`~])\S{8,64}$/` | `Sojt@123` |
+| **Login identifier** | Matches valid `email` or `studentCode` | `SE182041` / `student@sojt.edu.vn` |
 
 ---
 
-## 6. Lộ trình code gọn 3 bước (khớp Demo MVP)
+## 6. Local Development & Sample Accounts
 
-1. **Bước 1 — Khung dự án & Phân quyền:** Dựng Vite + React + TS, `PortalLayout`, `LoginPage`, `axios.ts` (JWT), `RoleGuard` cho 6 role.
-2. **Bước 2 — Luồng SV tìm công ty & Apply:** Làm `ojt-terms`, `companies`, `applications` + các trang tương ứng của `ojt-coordinator`, `company`, `student`.
-3. **Bước 3 — Quản lý Điểm danh IoT & Admin:** Làm `attendance`, `kiosks`, kết nối SignalR + các trang điểm danh của 6 role và màn hình `admin` (Users, Kiosks, Audit Logs).
+```bash
+npm install
+npm run dev          # http://localhost:5173/login & /register
+npm run typecheck    # TypeScript strict check
+npm run build        # Production build with per-role code-splitting
+```
+
+### Sample Accounts for RBAC Testing (Password: `Sojt@123`)
+
+| Role | Email / Identifier | Redirect Route |
+| :--- | :--- | :--- |
+| **Student** | `student@sojt.edu.vn` (or `SE182041`) | `/student` |
+| **Company** | `company@fpt.com` | `/company` |
+| **Mentor** | `mentor@fpt.com` | `/mentor` |
+| **Student Affairs** | `ctsv@sojt.edu.vn` | `/student-affairs` |
+| **OJT Coordinator** | `coordinator@sojt.edu.vn` | `/coordinator` |
+| **Administrator** | `admin@sojt.edu.vn` | `/admin` |

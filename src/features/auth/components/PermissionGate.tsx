@@ -9,7 +9,7 @@ interface PermissionGateProps {
 }
 
 /**
- * Ẩn/hiện UI theo quyền RBAC chi tiết (action-level).
+ * Conditionally renders UI elements based on granular RBAC permissions.
  */
 export function PermissionGate({
   permissions,

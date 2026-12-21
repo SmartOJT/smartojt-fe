@@ -3,7 +3,11 @@ import { persist } from 'zustand/middleware';
 import type { UserRole } from '@shared/constants/roles';
 import { authApi } from '../api/auth.api';
 import type { Permission } from '../constants/permissions';
-import type { AuthUser, LoginCredentials } from '../types/auth.types';
+import type {
+  AuthUser,
+  LoginCredentials,
+  RegisterPayload,
+} from '../types/auth.types';
 
 interface AuthState {
   user: AuthUser | null;
@@ -11,6 +15,7 @@ interface AuthState {
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthUser>;
   loginWithStudentGoogle: () => Promise<AuthUser>;
+  register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => void;
   hasRole: (roles: readonly UserRole[]) => boolean;
   hasPermission: (permission: Permission) => boolean;
@@ -36,6 +41,16 @@ export const useAuthStore = create<AuthState>()(
 
       loginWithStudentGoogle: async () => {
         const session = await authApi.loginWithStudentGoogle();
+        set({
+          user: session.user,
+          accessToken: session.accessToken,
+          isAuthenticated: true,
+        });
+        return session.user;
+      },
+
+      register: async (payload) => {
+        const session = await authApi.register(payload);
         set({
           user: session.user,
           accessToken: session.accessToken,

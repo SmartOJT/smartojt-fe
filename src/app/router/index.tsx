@@ -4,6 +4,7 @@ import { useAuthStore } from '@features/auth';
 import { ForbiddenPage } from '@pages/ForbiddenPage';
 import { LoginPage } from '@pages/LoginPage';
 import { NotFoundPage } from '@pages/NotFoundPage';
+import { RegisterPage } from '@pages/RegisterPage';
 import { ROLE_META, USER_ROLES } from '@shared/constants/roles';
 import { AuthGuard } from './guards/AuthGuard';
 import { RoleGuard } from './guards/RoleGuard';
@@ -21,7 +22,7 @@ const AdminRoutes = lazy(() => import('@roles/admin/routes'));
 function RouteLoader() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas text-[14px] text-ink-muted">
-      Đang tải không gian làm việc
+      Loading workspace
     </div>
   );
 }
@@ -42,6 +43,7 @@ export function AppRouter() {
           {/* Public routes */}
           <Route path="/" element={<HomeRedirect />} />
           <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
+          <Route path={ROUTE_PATHS.REGISTER} element={<RegisterPage />} />
           <Route path={ROUTE_PATHS.FORBIDDEN} element={<ForbiddenPage />} />
 
           {/* Protected routes — 6 Role RBAC + Company Scope */}
@@ -49,7 +51,10 @@ export function AppRouter() {
             <Route
               element={<RoleGuard allowedRoles={[USER_ROLES.STUDENT]} />}
             >
-              <Route path={`${ROUTE_PATHS.STUDENT}/*`} element={<StudentRoutes />} />
+              <Route
+                path={`${ROUTE_PATHS.STUDENT}/*`}
+                element={<StudentRoutes />}
+              />
             </Route>
 
             <Route
@@ -60,7 +65,10 @@ export function AppRouter() {
                 />
               }
             >
-              <Route path={`${ROUTE_PATHS.COMPANY}/*`} element={<CompanyRoutes />} />
+              <Route
+                path={`${ROUTE_PATHS.COMPANY}/*`}
+                element={<CompanyRoutes />}
+              />
             </Route>
 
             <Route
@@ -71,7 +79,10 @@ export function AppRouter() {
                 />
               }
             >
-              <Route path={`${ROUTE_PATHS.MENTOR}/*`} element={<MentorRoutes />} />
+              <Route
+                path={`${ROUTE_PATHS.MENTOR}/*`}
+                element={<MentorRoutes />}
+              />
             </Route>
 
             <Route
@@ -95,7 +106,10 @@ export function AppRouter() {
             <Route
               element={<RoleGuard allowedRoles={[USER_ROLES.ADMIN]} />}
             >
-              <Route path={`${ROUTE_PATHS.ADMIN}/*`} element={<AdminRoutes />} />
+              <Route
+                path={`${ROUTE_PATHS.ADMIN}/*`}
+                element={<AdminRoutes />}
+              />
             </Route>
           </Route>
 

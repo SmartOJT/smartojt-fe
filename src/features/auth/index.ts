@@ -9,4 +9,21 @@ export type {
   AuthSession,
   AuthUser,
   LoginCredentials,
+  RegisterPayload,
+  RegisterRole,
 } from './types/auth.types';
+export {
+  AUTH_REGEX,
+  evaluatePasswordRules,
+  validateCompanyName,
+  validateConfirmPassword,
+  validateDob,
+  validateEmail,
+  validateFullName,
+  validateLoginIdentifier,
+  validatePassword,
+  validatePhone,
+  validateStudentCode,
+  validateTaxCode,
+} from './utils/validation';
+export type { PasswordRuleResult } from './utils/validation';

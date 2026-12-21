@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
-import { DEMO_ACCOUNTS, useAuth } from '@features/auth';
+import {
+  DEMO_ACCOUNTS,
+  useAuth,
+  validateLoginIdentifier,
+  validatePassword,
+} from '@features/auth';
+import { ROUTE_PATHS } from '@app/router/route-paths';
 import { ROLE_META } from '@shared/constants/roles';
 import { cn } from '@shared/utils/cn';
 
@@ -58,14 +64,10 @@ export function LoginPage() {
 
   const validate = (): FormErrors => {
     const next: FormErrors = {};
-    if (!username.trim()) {
-      next.username = 'Nhập tài khoản hoặc email để đăng nhập';
-    }
-    if (!password) {
-      next.password = 'Nhập mật khẩu';
-    } else if (password.length < 6) {
-      next.password = 'Mật khẩu tối thiểu 6 ký tự';
-    }
+    const usernameError = validateLoginIdentifier(username);
+    const passwordError = validatePassword(password);
+    if (usernameError) next.username = usernameError;
+    if (passwordError) next.password = passwordError;
     return next;
   };
 
@@ -84,9 +86,7 @@ export function LoginPage() {
     } catch (error) {
       setErrors({
         submit:
-          error instanceof Error
-            ? error.message
-            : 'Đăng nhập không thành công',
+          error instanceof Error ? error.message : 'Sign in failed',
       });
     } finally {
       setIsSubmitting(false);
@@ -109,10 +109,10 @@ export function LoginPage() {
       <div className="sojt-enter w-full max-w-[480px] rounded-none border border-[#111827]/[0.12] bg-surface p-8 shadow-[0_8px_24px_rgba(17,24,39,0.05)] sm:p-12">
         <header>
           <h1 className="text-[26px] font-medium leading-[1.2] text-ink-primary">
-            Đăng nhập
+            Sign in
           </h1>
           <p className="mt-2 text-[14px] leading-5 text-ink-secondary">
-            Sử dụng tài khoản hệ thống hoặc Gmail sinh viên
+            Use your portal credentials or student Google account
           </p>
         </header>
 
@@ -122,7 +122,7 @@ export function LoginPage() {
               htmlFor="login-username"
               className="block text-[14px] font-medium leading-5 text-ink-primary"
             >
-              Tài khoản
+              Email or student code
             </label>
             <input
               id="login-username"
@@ -140,7 +140,15 @@ export function LoginPage() {
                   }));
                 }
               }}
-              placeholder="Email hoặc mã số"
+              onBlur={() => {
+                if (username.trim()) {
+                  setErrors((prev) => ({
+                    ...prev,
+                    username: validateLoginIdentifier(username),
+                  }));
+                }
+              }}
+              placeholder="student@sojt.edu.vn or SE182041"
               aria-invalid={Boolean(errors.username)}
               aria-describedby={
                 errors.username ? 'login-username-error' : undefined
@@ -155,12 +163,12 @@ export function LoginPage() {
             {errors.username && (
               <p
                 id="login-username-error"
-                className="flex items-center gap-2 text-[13px] leading-5 text-status-negative"
+                className="flex items-start gap-2 text-[13px] leading-5 text-status-negative"
               >
                 <AlertCircle
-                  size={18}
+                  size={16}
                   strokeWidth={1.5}
-                  className="shrink-0"
+                  className="mt-0.5 shrink-0"
                 />
                 <span>{errors.username}</span>
               </p>
@@ -172,7 +180,7 @@ export function LoginPage() {
               htmlFor="login-password"
               className="block text-[14px] font-medium leading-5 text-ink-primary"
             >
-              Mật khẩu
+              Password
             </label>
 
             <div className="relative">
@@ -192,7 +200,15 @@ export function LoginPage() {
                     }));
                   }
                 }}
-                placeholder="••••••••"
+                onBlur={() => {
+                  if (password) {
+                    setErrors((prev) => ({
+                      ...prev,
+                      password: validatePassword(password),
+                    }));
+                  }
+                }}
+                placeholder="Enter password"
                 aria-invalid={Boolean(errors.password)}
                 aria-describedby={
                   errors.password ? 'login-password-error' : undefined
@@ -207,7 +223,7 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-none text-ink-muted transition-colors duration-150 ease-snappy hover:bg-canvas hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25"
               >
                 {showPassword ? (
@@ -218,16 +234,16 @@ export function LoginPage() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex items-start justify-between gap-4">
               {errors.password ? (
                 <p
                   id="login-password-error"
-                  className="flex items-center gap-2 text-[13px] leading-5 text-status-negative"
+                  className="flex items-start gap-2 text-[13px] leading-5 text-status-negative"
                 >
                   <AlertCircle
-                    size={18}
+                    size={16}
                     strokeWidth={1.5}
-                    className="shrink-0"
+                    className="mt-0.5 shrink-0"
                   />
                   <span>{errors.password}</span>
                 </p>
@@ -240,14 +256,15 @@ export function LoginPage() {
                 onClick={() => setShowForgotHint((prev) => !prev)}
                 className="shrink-0 text-[13px] font-medium text-brand transition-colors duration-150 ease-snappy hover:text-brand-hover focus-visible:outline-none focus-visible:underline"
               >
-                Quên mật khẩu
+                Forgot password
               </button>
             </div>
           </div>
 
           {showForgotHint && (
             <div className="rounded-none border border-[#111827]/[0.1] bg-canvas px-4 py-3 text-[13px] leading-5 text-ink-secondary">
-              Liên hệ Điều phối viên OJT hoặc Quản trị viên để cấp lại mật khẩu
+              Contact the OJT Coordinator or System Administrator to reset your
+              account password
             </div>
           )}
 
@@ -257,7 +274,7 @@ export function LoginPage() {
               className="flex items-start gap-2 rounded-none border border-status-negative/25 bg-[#fef2f2] px-4 py-3 text-[13px] leading-5 text-status-negative"
             >
               <AlertCircle
-                size={18}
+                size={16}
                 strokeWidth={1.5}
                 className="mt-0.5 shrink-0"
               />
@@ -270,13 +287,13 @@ export function LoginPage() {
             disabled={isSubmitting}
             className="mt-2 inline-flex h-12 w-full items-center justify-center rounded-none bg-brand px-5 text-[15px] font-medium text-white transition-[background-color,transform,opacity] duration-150 ease-snappy hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/35 focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSubmitting ? 'Đang xác thực' : 'Đăng nhập'}
+            {isSubmitting ? 'Signing in' : 'Sign in'}
           </button>
         </form>
 
         <div className="my-6 flex items-center gap-4">
           <span className="h-px flex-1 bg-[#111827]/[0.1]" />
-          <span className="text-[13px] text-ink-muted">hoặc</span>
+          <span className="text-[13px] text-ink-muted">or</span>
           <span className="h-px flex-1 bg-[#111827]/[0.1]" />
         </div>
 
@@ -287,8 +304,18 @@ export function LoginPage() {
           className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-none border border-[#111827]/[0.18] bg-surface px-5 text-[15px] font-medium text-ink-primary transition-[background-color,border-color,transform] duration-150 ease-snappy hover:border-[#111827]/[0.32] hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/25 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <GoogleMark />
-          <span>Đăng nhập bằng Gmail </span>
+          <span>Sign in with Student Google</span>
         </button>
+
+        <div className="mt-7 border-t border-[#111827]/[0.08] pt-5 text-center text-[13px] text-ink-secondary">
+          <span>New to SOJT? </span>
+          <Link
+            to={ROUTE_PATHS.REGISTER}
+            className="font-medium text-brand transition-colors duration-150 ease-snappy hover:text-brand-hover focus-visible:outline-none focus-visible:underline"
+          >
+            Create an account
+          </Link>
+        </div>
       </div>
 
       <div className="mt-6 flex flex-col items-center gap-3">
@@ -298,12 +325,12 @@ export function LoginPage() {
           className="text-[12px] text-ink-muted transition-colors duration-150 ease-snappy hover:text-ink-primary focus-visible:outline-none focus-visible:underline"
         >
           {showDemoAccounts
-            ? 'Ẩn tài khoản thử nghiệm 6 vai trò'
-            : 'Tài khoản thử nghiệm 6 vai trò'}
+            ? 'Hide sample role accounts'
+            : 'Sample role accounts (6 roles)'}
         </button>
 
         {showDemoAccounts && (
-          <div className="grid w-full max-w-[480px] grid-cols-2 gap-2 border border-[#111827]/[0.1] bg-surface p-3 sm:grid-cols-3">
+          <div className="grid w-full max-w-[480px] grid-cols-2 gap-2 rounded-none border border-[#111827]/[0.1] bg-surface p-3 sm:grid-cols-3">
             {DEMO_ACCOUNTS.map((account) => (
               <button
                 key={account.user.role}
@@ -313,12 +340,12 @@ export function LoginPage() {
                   setPassword(account.password);
                   setErrors({});
                 }}
-                className="flex flex-col items-start border border-[#111827]/[0.1] bg-canvas px-3 py-2 text-left transition-colors duration-150 ease-snappy hover:border-brand hover:bg-brand-subtle"
+                className="flex flex-col items-start rounded-none border border-[#111827]/[0.1] bg-canvas px-3 py-2 text-left transition-colors duration-150 ease-snappy hover:border-brand hover:bg-brand-subtle"
               >
                 <span className="text-[12px] font-medium text-ink-primary">
                   {ROLE_META[account.user.role].label}
                 </span>
-                <span className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
+                <span className="mt-0.5 w-full truncate font-mono text-[11px] text-ink-muted">
                   {account.username}
                 </span>
               </button>

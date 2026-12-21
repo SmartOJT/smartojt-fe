@@ -3,13 +3,13 @@ import type { PortalNavItem } from '@shared/layouts/PortalLayout';
 
 export const STUDENT_AFFAIRS_NAV: readonly PortalNavItem[] = [
   {
-    label: 'Danh sách sinh viên',
+    label: 'Student directory',
     to: '/student-affairs',
     icon: Users,
     end: true,
   },
   {
-    label: 'Điểm danh & chuyên cần',
+    label: 'Attendance monitoring',
     to: '/student-affairs/attendance',
     icon: CalendarCheck,
   },
